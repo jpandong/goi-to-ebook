@@ -1,0 +1,22 @@
+# The Game of Impossible (GOI) — Idris Jala & Leon Jala
+# Episodes to turn into chapters, in order. One per line: <episode number> <YouTube URL>
+1 https://www.youtube.com/watch?v=p4ZkPX2kZ3o
+2 https://www.youtube.com/watch?v=fdaS5x3-eDo
+3 https://www.youtube.com/watch?v=GdqiB542tWM
+4 https://www.youtube.com/watch?v=zyZc2yV9AkU
+5 https://www.youtube.com/watch?v=Eera4v0qVuI
+6 https://www.youtube.com/watch?v=ZZaUG9myDsc
+7 https://www.youtube.com/watch?v=zQvH17423t0
+8 https://www.youtube.com/watch?v=VSCaOg0Xfpo
+9 https://www.youtube.com/watch?v=sRIq5kn1j1A
+10 https://www.youtube.com/watch?v=Nh9Wff2JXAg
+11 https://www.youtube.com/watch?v=zVQ_5i-G4fk
+12 https://www.youtube.com/watch?v=qOQELJ1zNY4
+13 https://www.youtube.com/watch?v=HrVSRn1LTDg
+14 https://www.youtube.com/watch?v=gkNgfP8riVk
+15 https://www.youtube.com/watch?v=AG_05vc3uYQ
+16 https://www.youtube.com/watch?v=BrZwLB-elkw
+17 https://www.youtube.com/watch?v=UlNu9WoGeUc
+18 https://www.youtube.com/watch?v=kWlZqrSK4_Y
+19 https://www.youtube.com/watch?v=R77CwZt_IUg
+20 https://www.youtube.com/watch?v=TQhZ4aVXylk

@@ -1,126 +1,40 @@
-# YouTube to Ebook
+# GOI to Ebook: *The Game of Impossible*, Episodes 1–20 as a readable digest
 
-Transform YouTube videos from your favorite channels into beautifully formatted EPUB ebooks.
+Turns the first 20 episodes of **The Game of Impossible**, the podcast by Idris Jala
+and his son Leon Jala, into a web page you can read: one chapter per episode, with a
+contents list, reading times and a framework filter.
 
-## Features
+Adapted from Zara Zhang's [youtube-to-ebook](https://github.com/zarazhangrui/youtube-to-ebook) (MIT).
 
-- Fetches latest videos from YouTube channels (automatically filters out Shorts)
-- Extracts transcripts from videos
-- Uses Claude AI to transform transcripts into polished magazine-style articles
-- Generates EPUB ebooks readable on any device
-- Optional: Email delivery with ebook attachment
-- Optional: Web dashboard for easy management
+## How chapters are written
+- **Digest (10–15 min read)** for general episodes.
+- **Full long read** when Idris and Leon substantively discuss any of PEMANDU's
+  **6 Secrets of Transformation** or the **8-Step Big Fast Results (BFR) methodology**.
+  Each long read gets a badge for every secret or step it covers (see `frameworks.py`).
+- The full writing brief is in [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
 
-## Quick Start
+## Pipeline
+| Step | File | What it does |
+|---|---|---|
+| 1 | `episodes.txt`, `get_videos.py` | The fixed list of 20 episodes, plus titles and descriptions from Supadata |
+| 2 | `get_transcripts.py` | Fetches transcripts through Supadata and caches them in `data/transcripts/` (not committed) |
+| 3 | `write_articles.py` | Claude writes `articles/epNN.md` following the style guide. Optional: chapters can also be written in a Claude session |
+| 4 | `build_site.py` | `articles/*.md` → `docs/index.html` |
 
-1. **Clone and install:**
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/youtube-to-ebook.git
-   cd youtube-to-ebook
-   pip install -r requirements.txt
-   ```
-
-2. **Set up API keys:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your keys
-   ```
-
-3. **Add your channels:**
-   ```bash
-   # Edit channels.txt with YouTube channel handles
-   @mkbhd
-   @veritasium
-   @3blue1brown
-   ```
-
-4. **Generate your ebook:**
-   ```bash
-   python main.py
-   ```
-
-## Getting API Keys
-
-### YouTube Data API (Free)
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project
-3. Enable "YouTube Data API v3"
-4. Create credentials → API Key
-5. Copy to `.env`
-
-### Anthropic API
-1. Go to [Anthropic Console](https://console.anthropic.com/)
-2. Create an API key
-3. Copy to `.env`
-
-## Web Dashboard
-
-Launch a friendly web interface:
+## Run it
 ```bash
-pip install streamlit
-python -m streamlit run dashboard.py
+pip install -r requirements.txt
+cp .env.example .env     # add your SUPADATA_API_KEY (and ANTHROPIC_API_KEY if you want step 3 automated)
+python main.py           # everything
+python main.py --site    # just rebuild the web page after editing a chapter
 ```
 
-## Automation (Mac)
+## Publish the page
+In the repository's GitHub settings, go to **Pages**, then **Deploy from branch**, and choose `main` and `/docs`.
 
-Run automatically every week:
-```bash
-# Copy the plist to LaunchAgents
-cp com.youtube.newsletter.plist ~/Library/LaunchAgents/
-
-# Load it
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.youtube.newsletter.plist
-```
-
-## Troubleshooting
-
-### "ModuleNotFoundError" when running automation
-
-Your Mac may have multiple Python installations. The automation scripts use `python3`, but your packages might be installed in a different Python.
-
-**Fix:** Find your Python path and update the scripts:
-```bash
-# Find where your Python is
-which python3
-
-# Update run_newsletter.sh and dashboard.py with the full path
-# Example: /Library/Frameworks/Python.framework/Versions/3.11/bin/python3
-```
-
-## Known Issues & Solutions
-
-This project documents several YouTube API quirks:
-
-| Problem | Solution |
-|---------|----------|
-| Shorts not filtered by duration | Check `/shorts/` URL pattern |
-| Search API not chronological | Use uploads playlist instead |
-| Transcript API syntax changed | Use instance method `ytt_api.fetch()` |
-| Cloud servers blocked | Run locally, not GitHub Actions |
-| Names misspelled in transcripts | Include video description in Claude context |
-| Articles truncated mid-sentence | Increase `max_tokens` in write_articles.py |
-
-See [SKILL.md](SKILL.md) for detailed explanations.
-
-## Project Structure
-
-```
-├── main.py              # Run the full pipeline
-├── get_videos.py        # Fetch videos from YouTube
-├── get_transcripts.py   # Extract video transcripts
-├── write_articles.py    # Transform to articles with Claude
-├── send_email.py        # Create EPUB & send email
-├── dashboard.py         # Streamlit web dashboard
-├── video_tracker.py     # Track processed videos
-├── channels.txt         # Your channel list
-├── .env                 # Your API keys (not committed)
-└── newsletters/         # Archive of generated ebooks
-```
-
-## License
-
-MIT - Use freely, modify as needed.
-
----
-
-Built with Claude AI
+## Changes from the original
+- A fixed episode list replaces "latest video per channel", so no YouTube Data API key is needed.
+- A GOI-specific writing brief, with the two-tier length rule and framework tagging.
+- Output is a web page instead of a weekly email or EPUB. The email, dashboard and macOS/GitHub
+  scheduling files were removed.
+- Transcripts, metadata and chapters are cached, and chapters are never overwritten without `--force`.

@@ -1,157 +1,90 @@
 """
-Part 1: Fetch Latest Videos from YouTube Channels
-This script gets the most recent video from each of your favorite channels.
-Filters out YouTube Shorts by checking the /shorts/ URL.
+Step 1: Load the GOI episode list and fetch each episode's title and description.
+
+Episodes come from episodes.txt (a fixed list, not "latest per channel").
+Titles and descriptions come from Supadata's YouTube metadata endpoint, so no
+YouTube Data API key is needed. Results are cached in data/metadata/epNN.json.
 """
 
+import json
 import os
+import re
+import time
+
 import requests
-from googleapiclient.discovery import build
 from dotenv import load_dotenv
 
-# Load your secret API key from the .env file
 load_dotenv()
-YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
-
-# ========================================
-# YOUR FAVORITE CHANNELS GO HERE
-# Use the @ handle from the channel's YouTube page (most reliable)
-# Example: youtube.com/@MrBeast → use "@MrBeast"
-# ========================================
-CHANNELS = [
-    "@LatentSpacePod",
-    "@ycombinator",
-    "@a16z",
-    "@RedpointAI",
-    "@EveryInc",
-    "@DataDrivenNYC",
-    "@NoPriorsPodcast",
-    "@DwarkeshPatel",
-]
+SUPADATA_API_KEY = os.getenv("SUPADATA_API_KEY", "")
+HERE = os.path.dirname(os.path.abspath(__file__))
+EPISODES_FILE = os.path.join(HERE, "episodes.txt")
+META_DIR = os.path.join(HERE, "data", "metadata")
+VIDEO_URL = "https://api.supadata.ai/v1/youtube/video"
 
 
-def get_channel_info(youtube, channel_handle):
-    """
-    Given a channel handle (@username), find its channel ID and uploads playlist ID.
-    The uploads playlist contains ALL videos in exact upload order (most reliable).
-    """
-    # Remove @ if present for the API call
-    handle = channel_handle.lstrip("@")
+def video_id_from_url(url):
+    m = re.search(r"(?:v=|youtu\.be/|/shorts/|/live/)([A-Za-z0-9_-]{11})", url)
+    if not m:
+        raise ValueError(f"Can't find a video ID in {url}")
+    return m.group(1)
 
-    # Get channel info including the contentDetails (which has the uploads playlist)
-    request = youtube.channels().list(
-        part="snippet,contentDetails",
-        forHandle=handle
+
+def load_episodes():
+    """Read episodes.txt -> list of {episode, video_id, url}."""
+    episodes = []
+    with open(EPISODES_FILE) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            num, url = line.split(maxsplit=1)
+            vid = video_id_from_url(url)
+            episodes.append({
+                "episode": int(num),
+                "video_id": vid,
+                "url": f"https://www.youtube.com/watch?v={vid}",
+            })
+    ids = [e["video_id"] for e in episodes]
+    if len(ids) != len(set(ids)):
+        raise ValueError("episodes.txt lists the same video twice")
+    return episodes
+
+
+def fetch_metadata(video_id):
+    resp = requests.get(
+        VIDEO_URL,
+        params={"id": video_id},
+        headers={"x-api-key": SUPADATA_API_KEY},
+        timeout=60,
     )
-    response = request.execute()
-
-    if response.get("items"):
-        channel = response["items"][0]
-        return {
-            "channel_id": channel["id"],
-            "channel_name": channel["snippet"]["title"],
-            "uploads_playlist_id": channel["contentDetails"]["relatedPlaylists"]["uploads"]
-        }
-
-    return None
-
-
-def is_youtube_short(video_id):
-    """
-    Check if a video is a YouTube Short by testing the /shorts/ URL.
-    If youtube.com/shorts/VIDEO_ID works (doesn't redirect away), it's a Short.
-    """
-    shorts_url = f"https://www.youtube.com/shorts/{video_id}"
-
-    try:
-        # Make a request and check if we stay on the /shorts/ URL
-        response = requests.head(shorts_url, allow_redirects=True, timeout=5)
-        final_url = response.url
-
-        # If the final URL still contains /shorts/, it's a Short
-        return "/shorts/" in final_url
-    except:
-        # If there's an error, assume it's not a Short
-        return False
-
-
-def get_latest_video(youtube, uploads_playlist_id, channel_name):
-    """
-    Get the most recent LONG-FORM video from a channel's uploads playlist.
-    Uses the uploads playlist (not search) for accurate chronological order.
-    Skips YouTube Shorts by checking the /shorts/ URL pattern.
-    """
-    # Get the 15 most recent videos from the uploads playlist
-    # The uploads playlist is always in exact upload order (newest first)
-    request = youtube.playlistItems().list(
-        part="snippet",
-        playlistId=uploads_playlist_id,
-        maxResults=15
-    )
-    response = request.execute()
-
-    for item in response.get("items", []):
-        video_id = item["snippet"]["resourceId"]["videoId"]
-
-        # Check if this video is a Short
-        if is_youtube_short(video_id):
-            continue  # Skip Shorts, check the next video
-
-        # It's a long-form video!
-        return {
-            "title": item["snippet"]["title"],
-            "video_id": video_id,
-            "description": item["snippet"]["description"],
-            "channel": channel_name,
-            "url": f"https://www.youtube.com/watch?v={video_id}"
-        }
-
-    return None
+    if resp.status_code != 200:
+        print(f"  ⚠ metadata error {resp.status_code}: {resp.text[:200]}")
+        return None
+    return resp.json()
 
 
 def main():
-    """
-    Main function - this runs when you execute the script.
-    """
-    # Create a connection to YouTube
-    youtube = build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
-
-    print("Fetching latest LONG-FORM videos (skipping Shorts)...\n")
-    print("=" * 60)
-
-    videos = []
-
-    for channel_handle in CHANNELS:
-        print(f"Looking up: {channel_handle}")
-
-        # Step 1: Get channel info (including uploads playlist)
-        channel_info = get_channel_info(youtube, channel_handle)
-
-        if channel_info:
-            print(f"  Channel: {channel_info['channel_name']}")
-
-            # Step 2: Get latest video from uploads playlist
-            video = get_latest_video(
-                youtube,
-                channel_info["uploads_playlist_id"],
-                channel_info["channel_name"]
-            )
-
-            if video:
-                videos.append(video)
-                print(f"  ✓ Found: {video['title']}")
-                print(f"    URL: {video['url']}\n")
-            else:
-                print(f"  ✗ No long-form videos found\n")
+    os.makedirs(META_DIR, exist_ok=True)
+    episodes = load_episodes()
+    print(f"{len(episodes)} episodes in episodes.txt\n")
+    for ep in episodes:
+        cache = os.path.join(META_DIR, f"ep{ep['episode']:02d}.json")
+        if os.path.exists(cache):
+            meta = json.load(open(cache))
         else:
-            print(f"  ✗ Channel not found\n")
+            meta = fetch_metadata(ep["video_id"])
+            if meta:
+                json.dump(meta, open(cache, "w"), indent=2, ensure_ascii=False)
+            time.sleep(1)
+        meta = meta or {}
+        ep["title"] = meta.get("title", f"Episode {ep['episode']}")
+        ep["description"] = meta.get("description", "")
+        ep["channel"] = (meta.get("channel") or {}).get("name", "The Game Of Impossible")
+        ep["duration"] = meta.get("duration")
+        ep["upload_date"] = meta.get("uploadDate")
+        print(f"  Ep {ep['episode']:>2}: {ep['title']}")
+    return episodes
 
-    print("=" * 60)
-    print(f"Found {len(videos)} videos total!")
 
-    return videos
-
-
-# This runs the main function when you execute the script
 if __name__ == "__main__":
     main()

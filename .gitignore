@@ -17,3 +17,6 @@ __pycache__/
 
 # Mac files
 .DS_Store
+
+# GOI: raw transcripts stay local (third-party content); chapters and site are committed
+data/transcripts/
