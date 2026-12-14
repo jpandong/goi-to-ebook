@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Game of Impossible: Episodes 1–20, a reader's digest</title>
+<meta name="claude:search" content="A long-form reading digest of the first twenty episodes of The Game of Impossible podcast with Idris Jala and Leon Jala, one magazine-style chapter per episode. Readers browse a contents list with reading times and filter chapters by the 6 Secrets of Transformation and the 8-Step Big Fast Results methodology. Set like a serif magazine on a warm paper background.">
 <style>
 :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e1da; --paper:#fbfaf7; --accent:#b4441c; --bfr:#1f5f8b; }
 @media (prefers-color-scheme: dark) {
-  :root { --ink:#ecebe8; --muted:#a3a29e; --line:#34332f; --paper:#171715; --accent:#e8794f; --bfr:#6aa8d6; }
+  :root:not([data-theme=light]) { --ink:#ecebe8; --muted:#a3a29e; --line:#34332f; --paper:#171715; --accent:#e8794f; --bfr:#6aa8d6; }
 }
+:root[data-theme=dark] { --ink:#ecebe8; --muted:#a3a29e; --line:#34332f; --paper:#171715; --accent:#e8794f; --bfr:#6aa8d6; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--paper); color:var(--ink);
   font:18px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
