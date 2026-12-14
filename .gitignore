@@ -20,3 +20,4 @@ __pycache__/
 
 # GOI: raw transcripts stay local (third-party content); chapters and site are committed
 data/transcripts/
+data/print.html

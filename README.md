@@ -20,6 +20,7 @@ Adapted from Zara Zhang's [youtube-to-ebook](https://github.com/zarazhangrui/you
 | 2 | `get_transcripts.py` | Fetches transcripts through Supadata and caches them in `data/transcripts/` (not committed) |
 | 3 | `write_articles.py` | Claude writes `articles/epNN.md` following the style guide. Optional: chapters can also be written in a Claude session |
 | 4 | `build_site.py` | `articles/*.md` → `docs/index.html` |
+| 5 | `build_pdf.py` + `render_pdf.js` | `articles/*.md` → `docs/GOI-Episodes-1-20.pdf`, with bookmarks for every chapter and section, a clickable contents page and framework index, and YouTube links (needs Node.js + Playwright) |
 
 ## Run it
 ```bash
@@ -27,6 +28,7 @@ pip install -r requirements.txt
 cp .env.example .env     # add your SUPADATA_API_KEY (and ANTHROPIC_API_KEY if you want step 3 automated)
 python main.py           # everything
 python main.py --site    # just rebuild the web page after editing a chapter
+python build_pdf.py      # rebuild the PDF edition
 ```
 
 ## Publish the page
